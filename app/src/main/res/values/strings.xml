@@ -1,0 +1,81 @@
+<resources>
+    <string name="app_name">OneMedia</string>
+
+    <!-- Navigation tabs -->
+    <string name="nav_videos">Videos</string>
+    <string name="nav_albums">Albums</string>
+    <string name="nav_collections">Collections</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Settings -->
+    <string name="settings_startup_section">Startup &amp; Navigation</string>
+    <string name="settings_default_tab_title">Default Startup Tab</string>
+    <string name="settings_default_tab_subtitle">Choose which tab opens when you launch OneMedia</string>
+    <string name="settings_font_section">Typography &amp; Font</string>
+    <string name="settings_font_title">App Font</string>
+    <string name="settings_font_subtitle">Choose the font used across the entire app</string>
+    <string name="albums_search_placeholder">Filter albums by name…</string>
+    <string name="cd_search_albums">Search albums</string>
+
+    <!-- Actions -->
+    <string name="action_add_folder">Add video folder</string>
+    <string name="action_pick_videos">Pick local videos</string>
+    <string name="action_import_files">Import video files</string>
+    <string name="action_rescan">Rescan folders</string>
+    <string name="action_search_placeholder">Search local videos or folders…</string>
+    <string name="action_customize_grid">Customize grid</string>
+    <string name="action_sort">Sort</string>
+    <string name="action_share">Share</string>
+    <string name="action_favorite">Favorite</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_select_all">Select all</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_done">Done</string>
+    <string name="action_create_playlist">New playlist</string>
+    <string name="action_play_now">Play video</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_info">Video details</string>
+    <string name="action_add_to_playlist">Add to playlist</string>
+    <string name="action_set_album_cover">Set album cover</string>
+    <string name="action_change_album_cover">Change album cover</string>
+    <string name="action_remove_album_cover">Remove cover</string>
+    <string name="album_cover_picker_title">Album Cover</string>
+    <string name="album_cover_picker_subtitle">Choose a cached thumbnail from %1$s</string>
+    <string name="cd_album_cover">Album cover</string>
+
+    <!-- Empty states -->
+    <string name="empty_library_title">Your local cinema awaits</string>
+    <string name="empty_library_body">Add a device video folder or pick local video files to build your private OneMedia library. Only local videos appear here.</string>
+    <string name="empty_search_title">No matching videos</string>
+    <string name="empty_search_body">Try another keyword or clear your active filter.</string>
+    <string name="empty_folders_title">No video albums yet</string>
+    <string name="empty_folders_body">Link local folders like Movies, Camera, or Downloads to browse your videos neatly by album.</string>
+    <string name="empty_favorites_title">No favorite videos</string>
+    <string name="empty_favorites_body">Tap the heart on any video or inside the player to pin it here.</string>
+    <string name="empty_playlists_title">No playlists yet</string>
+    <string name="empty_playlists_body">Create custom playlists to organize local clips, trips, or tutorials.</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_search">Search videos</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_grid_options">Grid layout options</string>
+    <string name="cd_add_videos">Add local videos</string>
+    <string name="cd_play_pause">Play or pause</string>
+    <string name="cd_previous_video">Previous video</string>
+    <string name="cd_next_video">Next video</string>
+    <string name="cd_rewind_10">Rewind 10 seconds</string>
+    <string name="cd_forward_10">Forward 10 seconds</string>
+    <string name="cd_toggle_mute">Toggle mute</string>
+    <string name="cd_aspect_ratio">Change aspect ratio</string>
+    <string name="cd_playback_speed">Playback speed</string>
+    <string name="cd_lock_screen">Lock player controls</string>
+    <string name="cd_unlock_screen">Unlock player controls</string>
+    <string name="cd_pip">Picture in picture</string>
+    <string name="cd_rotate_screen">Rotate screen orientation</string>
+    <string name="cd_bookmark">Add timestamp bookmark</string>
+    <string name="cd_video_info">Video metadata details</string>
+    <string name="cd_tracks">Audio and subtitle tracks</string>
+    <string name="cd_repeat_mode">Repeat mode</string>
+    <string name="cd_empty_gallery_art">OneMedia floating video cards illustration</string>
+</resources>

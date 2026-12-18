@@ -1,0 +1,6 @@
+{
+  "name": "OneMedia",
+  "description": "Local video library gallery and native Media3 player designed in the Samsung One UI 9.0 design language with adaptive foldable layouts and Android Monet theme engine support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
