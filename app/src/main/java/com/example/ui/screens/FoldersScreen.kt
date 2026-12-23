@@ -89,6 +89,7 @@ import com.example.data.model.VideoFolderSummary
 import com.example.ui.components.FrostedGlassPill
 import com.example.ui.components.LocalVideoThumbnail
 import com.example.ui.components.OneUiCircleIconButton
+import com.example.ui.components.OneUiGridQuickScrollbar
 import com.example.ui.components.OneUiReachabilityScaffold
 import com.example.ui.components.VideoOverlayBadge
 import com.example.ui.components.rememberOneUiReachabilityHeaderState
@@ -278,21 +279,22 @@ fun FoldersScreen(
                 }
             }
         } else {
-            LazyVerticalGrid(
-                state = gridState,
-                columns = GridCells.Fixed(if (isExpandedScreen) 3 else 2),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = topContentPadding + 4.dp,
-                    bottom = navBarBottomDp + bottomOverlayPadding
-                ),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("folders_grid")
-            ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                LazyVerticalGrid(
+                    state = gridState,
+                    columns = GridCells.Fixed(if (isExpandedScreen) 3 else 2),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 20.dp,
+                        top = topContentPadding + 4.dp,
+                        bottom = navBarBottomDp + bottomOverlayPadding
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("folders_grid")
+                ) {
                 // Frosted Glass Album Sort & Order Filter Bar inside the flowing grid
                 item(span = { GridItemSpan(maxLineSpan) }, key = "albums_sort_bar_header") {
                     LazyRow(
@@ -416,6 +418,26 @@ fun FoldersScreen(
                         )
                     }
                 }
+                }
+
+                OneUiGridQuickScrollbar(
+                    gridState = gridState,
+                    topPadding = topContentPadding,
+                    bottomPadding = navBarBottomDp + bottomOverlayPadding,
+                    onQuickScrollStart = { headerState.collapseImmediate() },
+                    labelForItemIndex = { gridIndex ->
+                        if (displayedFolders.isEmpty()) return@OneUiGridQuickScrollbar null
+                        // Index 0 is the sort bar header
+                        val folderIndex = (gridIndex - 1).coerceIn(0, displayedFolders.lastIndex)
+                        val folder = displayedFolders[folderIndex]
+                        when (albumSortBy) {
+                            AlbumSortBy.NAME -> Formatters.formatAlphabetIndex(folder.folderName)
+                            AlbumSortBy.DATE -> Formatters.formatMonthYear(folder.latestDateMs)
+                            AlbumSortBy.SIZE -> Formatters.formatFileSize(folder.totalSizeBytes)
+                            AlbumSortBy.VIDEO_COUNT -> "${folder.videoCount} videos"
+                        }
+                    }
+                )
             }
         }
     }

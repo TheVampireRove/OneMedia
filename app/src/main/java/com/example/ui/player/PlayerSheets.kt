@@ -17,10 +17,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,11 +53,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.example.data.model.LocalVideoEntity
 import com.example.data.model.ProgressBarColorTheme
@@ -63,6 +70,7 @@ import com.example.data.model.ProgressBarStyle
 import com.example.data.model.VideoBookmarkEntity
 import com.example.ui.components.ExpressiveWavyScrubber
 import com.example.ui.components.LocalVideoThumbnail
+import com.example.ui.components.OneUiListQuickScrollbar
 import com.example.ui.components.resolveProgressBarColorStops
 import com.example.util.Formatters
 
@@ -317,63 +325,90 @@ fun BookmarksSheet(
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
             } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                val bookmarkListState = rememberLazyListState()
+                val isolateBookmarkScroll = remember {
+                    object : NestedScrollConnection {
+                        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
+                            Offset(0f, available.y)
+
+                        override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
+                            Velocity(0f, available.y)
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 380.dp)
+                        .nestedScroll(isolateBookmarkScroll)
                 ) {
-                    items(bookmarks, key = { it.id }) { bm ->
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(18.dp))
-                                .clickable {
-                                    onSeekTo(bm.positionMs)
-                                    onDismiss()
-                                }
-                        ) {
-                            Row(
+                    LazyColumn(
+                        state = bookmarkListState,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(bookmarks, key = { it.id }) { bm ->
+                            Surface(
+                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .clickable {
+                                        onSeekTo(bm.positionMs)
+                                        onDismiss()
+                                    }
                             ) {
                                 Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f)
                                     ) {
+                                        Surface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = MaterialTheme.colorScheme.primaryContainer
+                                        ) {
+                                            Text(
+                                                text = Formatters.formatDuration(bm.positionMs),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(12.dp))
                                         Text(
-                                            text = Formatters.formatDuration(bm.positionMs),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                            text = bm.label,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Text(
-                                        text = bm.label,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                IconButton(onClick = { onDeleteBookmark(bm.id) }) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.DeleteOutline,
-                                        contentDescription = "Delete bookmark",
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
+                                    IconButton(onClick = { onDeleteBookmark(bm.id) }) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DeleteOutline,
+                                            contentDescription = "Delete bookmark",
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
+
+                    OneUiListQuickScrollbar(
+                        listState = bookmarkListState,
+                        labelForItemIndex = { idx ->
+                            bookmarks.getOrNull(idx.coerceIn(0, bookmarks.lastIndex))?.let {
+                                Formatters.formatDuration(it.positionMs)
+                            }
+                        }
+                    )
                 }
             }
         }
@@ -407,73 +442,102 @@ fun PlaybackQueueSheet(
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
+            val queueListState = rememberLazyListState(
+                initialFirstVisibleItemIndex = currentIndex.coerceIn(0, (queue.size - 1).coerceAtLeast(0))
+            )
+            val isolateQueueScroll = remember {
+                object : NestedScrollConnection {
+                    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
+                        Offset(0f, available.y)
+
+                    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
+                        Velocity(0f, available.y)
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 460.dp)
+                    .nestedScroll(isolateQueueScroll)
             ) {
-                itemsIndexed(queue, key = { _, v -> v.uri }) { idx, video ->
-                    val isCurrent = idx == currentIndex
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = if (isCurrent) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerLow
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .clickable {
-                                onSelectIndex(idx)
-                                onDismiss()
-                            }
-                    ) {
-                        Row(
+                LazyColumn(
+                    state = queueListState,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    itemsIndexed(queue, key = { _, v -> v.uri }) { idx, video ->
+                        val isCurrent = idx == currentIndex
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = if (isCurrent) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLow
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .clickable {
+                                    onSelectIndex(idx)
+                                    onDismiss()
+                                }
                         ) {
-                            LocalVideoThumbnail(
-                                uriString = video.uri,
-                                contentDescription = video.title,
+                            Row(
                                 modifier = Modifier
-                                    .size(width = 76.dp, height = 46.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = video.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = if (isCurrent) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    },
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    .fillMaxWidth()
+                                    .padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                LocalVideoThumbnail(
+                                    uriString = video.uri,
+                                    contentDescription = video.title,
+                                    modifier = Modifier
+                                        .size(width = 76.dp, height = 46.dp)
+                                        .clip(RoundedCornerShape(12.dp))
                                 )
-                                Text(
-                                    text = "${Formatters.formatDuration(video.durationMs)} · ${Formatters.formatFileSize(video.sizeBytes)}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (isCurrent) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
-                                )
-                            }
-                            if (isCurrent) {
-                                Icon(
-                                    imageVector = Icons.Rounded.PlayArrow,
-                                    contentDescription = "Playing",
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = video.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = if (isCurrent) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${Formatters.formatDuration(video.durationMs)} · ${Formatters.formatFileSize(video.sizeBytes)}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (isCurrent) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    )
+                                }
+                                if (isCurrent) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.PlayArrow,
+                                        contentDescription = "Playing",
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
                             }
                         }
                     }
                 }
+
+                OneUiListQuickScrollbar(
+                    listState = queueListState,
+                    labelForItemIndex = { idx ->
+                        queue.getOrNull(idx.coerceIn(0, (queue.size - 1).coerceAtLeast(0)))?.let {
+                            Formatters.formatAlphabetIndex(it.title)
+                        }
+                    }
+                )
             }
         }
     }

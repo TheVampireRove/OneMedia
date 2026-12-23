@@ -71,4 +71,21 @@ object Formatters {
             else -> SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(Date(epochMs))
         }
     }
+
+    fun formatMonthYear(epochMs: Long): String {
+        if (epochMs <= 0L) return "Unknown"
+        val sdf = SimpleDateFormat("MMMM yyyy", Locale.getDefault())
+        return sdf.format(Date(epochMs))
+    }
+
+    fun formatAlphabetIndex(title: String): String {
+        val trimmed = title.trim()
+        if (trimmed.isEmpty()) return "#"
+        val firstChar = trimmed.first()
+        return if (firstChar.isLetter()) {
+            firstChar.uppercaseChar().toString()
+        } else {
+            "#"
+        }
+    }
 }

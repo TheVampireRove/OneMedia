@@ -67,6 +67,7 @@ import com.example.data.model.LocalVideoEntity
 import com.example.data.model.PlaylistSummary
 import com.example.ui.components.LocalVideoThumbnail
 import com.example.ui.components.OneUiCircleIconButton
+import com.example.ui.components.OneUiListQuickScrollbar
 import com.example.ui.components.OneUiReachabilityScaffold
 import com.example.ui.components.VideoOverlayBadge
 import com.example.ui.components.rememberOneUiReachabilityHeaderState
@@ -121,17 +122,18 @@ fun CollectionsScreen(
             )
         }
     ) { topContentPadding ->
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = topContentPadding + 6.dp,
-                bottom = navBarBottomDp + bottomOverlayPadding
-            ),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            modifier = Modifier.fillMaxSize()
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 20.dp,
+                    top = topContentPadding + 6.dp,
+                    bottom = navBarBottomDp + bottomOverlayPadding
+                ),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
             // Favorites Section
             item(key = "favorites_section") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -324,6 +326,23 @@ fun CollectionsScreen(
                     )
                 }
             }
+            }
+
+            OneUiListQuickScrollbar(
+                listState = listState,
+                topPadding = topContentPadding,
+                bottomPadding = navBarBottomDp + bottomOverlayPadding,
+                onQuickScrollStart = { headerState.collapseImmediate() },
+                labelForItemIndex = { index ->
+                    when {
+                        index <= 0 -> "Favorites"
+                        index == 1 -> "Playlists"
+                        else -> playlists.getOrNull(index - 2)?.let {
+                            Formatters.formatAlphabetIndex(it.playlist.name)
+                        } ?: "Playlists"
+                    }
+                }
+            )
         }
     }
 
@@ -548,38 +567,54 @@ fun AddToPlaylistSheet(
             }
 
             if (playlists.isNotEmpty()) {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(playlists, key = { it.playlist.id }) { summary ->
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(18.dp))
-                                .clickable {
-                                    onSelectPlaylist(summary.playlist.id)
-                                    onDismiss()
-                                }
-                        ) {
-                            Row(
+                val playlistPickerState = rememberLazyListState()
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    LazyColumn(
+                        state = playlistPickerState,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(playlists, key = { it.playlist.id }) { summary ->
+                            Surface(
+                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .clickable {
+                                        onSelectPlaylist(summary.playlist.id)
+                                        onDismiss()
+                                    }
                             ) {
-                                Text(
-                                    text = summary.playlist.name,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Text(
-                                    text = "${summary.videos.size} videos",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = summary.playlist.name,
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                    Text(
+                                        text = "${summary.videos.size} videos",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                     }
+
+                    OneUiListQuickScrollbar(
+                        listState = playlistPickerState,
+                        labelForItemIndex = { idx ->
+                            playlists.getOrNull(idx.coerceIn(0, playlists.lastIndex))?.let {
+                                Formatters.formatAlphabetIndex(it.playlist.name)
+                            }
+                        }
+                    )
                 }
             }
         }

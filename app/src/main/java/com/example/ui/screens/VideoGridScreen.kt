@@ -107,11 +107,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.model.LocalVideoEntity
+import com.example.data.model.SortBy
 import com.example.data.model.VideoFilter
 import com.example.data.prefs.OneMediaPreferences
 import com.example.ui.components.FrostedGlassPill
 import com.example.ui.components.LocalVideoThumbnail
 import com.example.ui.components.OneUiCircleIconButton
+import com.example.ui.components.OneUiGridQuickScrollbar
 import com.example.ui.components.OneUiReachabilityScaffold
 import com.example.ui.components.VideoOverlayBadge
 import com.example.ui.components.rememberOneUiReachabilityHeaderState
@@ -180,6 +182,40 @@ fun VideoGridScreen(
             emptyList()
         } else {
             videos.groupBy { Formatters.formatDateSectionHeader(it.dateAddedMs) }.entries.toList()
+        }
+    }
+
+    val showPermissionBanner = !hasMediaPermission && onBackClick == null
+    val showContinueWatching = onBackClick == null &&
+        uiState.activeFilter == VideoFilter.ALL &&
+        uiState.searchQuery.isBlank() &&
+        uiState.continueWatching.isNotEmpty()
+
+    val gridIndexVideos = remember(
+        videos,
+        groupedByDate,
+        prefs.groupByDate,
+        showPermissionBanner,
+        showContinueWatching
+    ) {
+        if (videos.isEmpty()) {
+            emptyList()
+        } else {
+            buildList {
+                val firstVideo = videos.first()
+                add(firstVideo) // filter_pills_row
+                add(firstVideo) // count_sort_row
+                if (showPermissionBanner) add(firstVideo)
+                if (showContinueWatching) add(firstVideo)
+                if (prefs.groupByDate) {
+                    groupedByDate.forEach { (_, sectionVideos) ->
+                        add(sectionVideos.firstOrNull() ?: firstVideo) // section header
+                        addAll(sectionVideos)
+                    }
+                } else {
+                    addAll(videos)
+                }
+            }
         }
     }
 
@@ -367,21 +403,22 @@ fun VideoGridScreen(
                         .padding(top = topContentPadding, bottom = navBarBottomDp + bottomOverlayPadding)
                 )
             } else {
-                LazyVerticalGrid(
-                    state = gridState,
-                    columns = GridCells.Fixed(columns),
-                    contentPadding = PaddingValues(
-                        start = 12.dp,
-                        end = 12.dp,
-                        top = topContentPadding + 4.dp,
-                        bottom = navBarBottomDp + bottomOverlayPadding
-                    ),
-                    horizontalArrangement = Arrangement.spacedBy(if (columns >= 4) 8.dp else 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (columns >= 4) 10.dp else 12.dp),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .testTag("video_library_grid")
-                ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    LazyVerticalGrid(
+                        state = gridState,
+                        columns = GridCells.Fixed(columns),
+                        contentPadding = PaddingValues(
+                            start = 12.dp,
+                            end = 18.dp,
+                            top = topContentPadding + 4.dp,
+                            bottom = navBarBottomDp + bottomOverlayPadding
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(if (columns >= 4) 8.dp else 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (columns >= 4) 10.dp else 12.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("video_library_grid")
+                    ) {
                     // OneMusic Frosted Filter Pill Row (All Videos & Favorites)
                     item(span = { GridItemSpan(maxLineSpan) }, key = "filter_pills_row") {
                         val visibleFilters = remember {
@@ -616,6 +653,28 @@ fun VideoGridScreen(
                         )
                     }
                     }
+                    }
+
+                    OneUiGridQuickScrollbar(
+                        gridState = gridState,
+                        topPadding = topContentPadding,
+                        bottomPadding = navBarBottomDp + bottomOverlayPadding,
+                        onQuickScrollStart = { headerState.collapseImmediate() },
+                        labelForItemIndex = { gridIndex ->
+                            val video = gridIndexVideos.getOrNull(
+                                gridIndex.coerceIn(0, (gridIndexVideos.size - 1).coerceAtLeast(0))
+                            ) ?: return@OneUiGridQuickScrollbar null
+                            when (prefs.sortBy) {
+                                SortBy.NAME -> Formatters.formatAlphabetIndex(video.title)
+                                SortBy.DATE_CREATED -> Formatters.formatMonthYear(video.dateAddedMs)
+                                SortBy.RECENTLY_WATCHED -> Formatters.formatMonthYear(
+                                    if (video.lastPlayedAtMs > 0L) video.lastPlayedAtMs else video.dateAddedMs
+                                )
+                                SortBy.DURATION -> Formatters.formatDuration(video.durationMs)
+                                SortBy.SIZE -> Formatters.formatFileSize(video.sizeBytes)
+                            }
+                        }
+                    )
                 }
             }
         }
@@ -647,6 +706,7 @@ fun VideoGridScreen(
                 videos = albumVideosForCoverPicker.ifEmpty { videos },
                 currentCoverUri = headerCoverUri,
                 isExpandedScreen = isExpandedScreen,
+                sortBy = prefs.sortBy,
                 onSelectCover = onSelectAlbumCover,
                 onDismiss = { coverPickerOpen = false }
             )

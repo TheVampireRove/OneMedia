@@ -823,7 +823,7 @@ fun OneUiReachabilityScaffold(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .navigationBarsPadding()
-                    .padding(end = 16.dp, bottom = scrollToTopBottomPadding)
+                    .padding(end = 28.dp, bottom = scrollToTopBottomPadding)
             ) {
                 var showUpTooltip by remember { mutableStateOf(false) }
                 val upInteraction = remember { MutableInteractionSource() }

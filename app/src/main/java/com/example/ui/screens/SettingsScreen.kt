@@ -97,6 +97,7 @@ import com.example.data.prefs.OneMediaPreferences
 import com.example.ui.components.ExpressiveWavyScrubber
 import com.example.ui.components.LocalVideoThumbnail
 import com.example.ui.components.OneUiGroupedCard
+import com.example.ui.components.OneUiListQuickScrollbar
 import com.example.ui.components.OneUiReachabilityScaffold
 import com.example.ui.components.ThemeColorPickerSheet
 import com.example.ui.components.formatHexRgb
@@ -188,17 +189,30 @@ fun SettingsScreen(
         scrollToTopBottomPadding = if (bottomOverlayPadding > 48.dp) bottomOverlayPadding - 16.dp else 20.dp,
         modifier = modifier
     ) { topContentPadding ->
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = topContentPadding + 6.dp,
-                bottom = navBarBottomDp + bottomOverlayPadding
-            ),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-            modifier = Modifier.fillMaxSize()
-        ) {
+        val settingsSectionLabels = remember {
+            listOf(
+                "Startup",
+                "Theme",
+                "Fonts",
+                "Playback",
+                "Progress Bar",
+                "Albums",
+                "Folders",
+                "Library"
+            )
+        }
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 20.dp,
+                    top = topContentPadding + 6.dp,
+                    bottom = navBarBottomDp + bottomOverlayPadding
+                ),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
             // Startup & Navigation
             item(key = "startup_navigation") {
                 OneUiGroupedCard(title = stringResource(R.string.settings_startup_section)) {
@@ -1495,6 +1509,17 @@ fun SettingsScreen(
                     }
                 }
             }
+            }
+
+            OneUiListQuickScrollbar(
+                listState = listState,
+                topPadding = topContentPadding,
+                bottomPadding = navBarBottomDp + bottomOverlayPadding,
+                onQuickScrollStart = { headerState.collapseImmediate() },
+                labelForItemIndex = { idx ->
+                    settingsSectionLabels.getOrNull(idx.coerceIn(0, settingsSectionLabels.lastIndex))
+                }
+            )
         }
     }
 
